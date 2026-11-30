@@ -23,6 +23,7 @@ dependencies:
 - random
 - hspec
 - parallel
+- time
 
 library:
   source-dirs: src

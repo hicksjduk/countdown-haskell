@@ -7,7 +7,7 @@ import Data.Char
 import Data.List
 import System.Environment
 import System.Random
-
+import Data.Time.Clock
 
 main = do
   args <- getArgs
@@ -37,9 +37,12 @@ solveIt :: [Int] -> IO ()
 solveIt (target : numbers) = do
   putStrLn $ unwords ["Solving with target number:", show target, 
     "and source numbers:", show numbers]
+  start <- getCurrentTime
   putStrLn $
     maybe "No solution found" (\e -> unwords [show e, "=", show $ value e])
       $ solve target numbers
+  end <- getCurrentTime
+  putStrLn $ unwords ["Done in", show $ diffUTCTime end start]
 
 validTarget :: Int -> Bool
 validTarget n = let (min, max) = targetRange in n >= min && n <= max
