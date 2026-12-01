@@ -39,7 +39,7 @@ solveIt (target : numbers) = do
     "and source numbers:", show numbers]
   start <- getCurrentTime
   putStrLn $
-    maybe "No solution found" (\e -> unwords 
+    maybe "No solution found" (\e -> dropWhileEnd isSpace $ unwords 
       [show e, "=", show $ value e, diffString $ differenceFrom target e])
       $ solve target numbers
   end <- getCurrentTime
