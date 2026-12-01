@@ -39,10 +39,15 @@ solveIt (target : numbers) = do
     "and source numbers:", show numbers]
   start <- getCurrentTime
   putStrLn $
-    maybe "No solution found" (\e -> unwords [show e, "=", show $ value e])
+    maybe "No solution found" (\e -> unwords 
+      [show e, "=", show $ value e, diffString $ differenceFrom target e])
       $ solve target numbers
   end <- getCurrentTime
   putStrLn $ unwords ["Done in", show $ diffUTCTime end start]
+
+diffString :: Int -> String
+diffString 0 = ""
+diffString n = intercalate (unwords [show n, "off"]) ["(", ")"]
 
 validTarget :: Int -> Bool
 validTarget n = let (min, max) = targetRange in n >= min && n <= max
