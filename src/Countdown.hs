@@ -6,13 +6,13 @@ import Control.Parallel
 import Data.Function
 
 solve :: Int -> [Int] -> [Expression]
-solve target xs = mapMaybe extract $ scanParallel chunkSize exprComparers
+solve target xs = map extract $ scanParallel chunkSize exprComparers
   where
     chunkSize = 100
     exprs = allExpressions $ map NumberExpression xs
     filteredExprs = filter ((<= 10) . differenceFrom target) exprs
     exprComparers = map (ExpressionComparer target) filteredExprs
-    extract (ExpressionComparer _ expr) = Just expr
+    extract (ExpressionComparer _ expr) = expr
 
 allExpressions :: [Expression] -> [Expression]
 allExpressions xs = concatMap expressions $ permute xs
