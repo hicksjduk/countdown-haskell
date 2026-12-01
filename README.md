@@ -92,7 +92,9 @@ and parentheses as needed to vary the order of evaluation.
 * Filter all the expressions made using all the permutations, to exclude all those which differ
 from the target number by more than 10.
 * From the filtered list of expressions, if it is not empty, find the best solution. 
-This step is performed using a parallel fold, where the list of expressions is split into chunks which are folded 
-separately and in parallel, and the results of folding each chunk are then combined together to find the overall result.
+This step is performed using a parallel scan, where the list of expressions is split into chunks which are scanned 
+separately and in parallel, and the results of scanning each chunk are then combined together to find the overall result.
 
-The root of the solver algorithm is the `solve` function, which takes two parameters: an `Int` specifying the target number and a list of `Int` specifying the source numbers. It returns a value of type `Maybe Expression`, which is `Nothing` to denote that no solution could be found, and `Just e` to denote that `e` is the best possible solution.
+The root of the solver algorithm is the `solve` function, which takes two parameters: an `Int` specifying the target number and a list of `Int` specifying the source numbers. It returns a value of type `[Expression]`, which 
+contains a list of possible solutions found. If the list is empty, no solution could be found, otherwise the
+solutions found are sorted in descending order so that the head of the list is the best possible solution.
