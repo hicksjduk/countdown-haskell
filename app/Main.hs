@@ -2,7 +2,7 @@
 
 module Main where
 
-import Countdown
+import Countdown ( differenceFrom, solve, value )
 import Data.Char
 import Data.List
 import System.Environment
@@ -39,11 +39,14 @@ solveIt (target : numbers) = do
     "and source numbers:", show numbers]
   start <- getCurrentTime
   putStrLn $
-    maybe "No solution found" (\e -> dropWhileEnd isSpace $ unwords 
-      [show e, "=", show $ value e, diffString $ differenceFrom target e])
-      $ solve target numbers
+    case solve target numbers of
+      [] -> "No solution found"
+      xs -> unlines $ map showExpr $ reverse xs
   end <- getCurrentTime
   putStrLn $ unwords ["Done in", show $ diffUTCTime end start]
+  where
+    showExpr e = dropWhileEnd isSpace $ unwords 
+      [show e, "=", show $ value e, diffString $ differenceFrom target e]
 
 diffString :: Int -> String
 diffString 0 = ""

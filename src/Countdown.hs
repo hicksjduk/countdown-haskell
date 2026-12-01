@@ -4,15 +4,15 @@ import Data.List
 import Data.Maybe
 import Control.Parallel
 import Data.Function
-import Data.Monoid
 
-solve :: Int -> [Int] -> Maybe Expression
-solve target xs = toMaybe $ mconcatParallel chunkSize exprMonoids
+solve :: Int -> [Int] -> [Expression]
+solve target xs = mapMaybe extract $ scanParallel chunkSize exprComparers
   where
     chunkSize = 100
     exprs = allExpressions $ map NumberExpression xs
     filteredExprs = filter ((<= 10) . differenceFrom target) exprs
-    exprMonoids = map (WithExpression target) filteredExprs
+    exprComparers = map (ExpressionComparer target) filteredExprs
+    extract (ExpressionComparer _ expr) = Just expr
 
 allExpressions :: [Expression] -> [Expression]
 allExpressions xs = concatMap expressions $ permute xs
@@ -95,7 +95,7 @@ instance Prioritizable Operation where
 commutative :: Operation -> Bool
 commutative = (`elem` [Add, Multiply])
 
-data Expression = NumberExpression Int | ArithmeticExpression Expression Operation Expression
+data Expression = NumberExpression Int | ArithmeticExpression Expression Operation Expression deriving Eq
 
 value :: Expression -> Int
 value (NumberExpression n) = n
@@ -115,9 +115,6 @@ parenCount e@(ArithmeticExpression left _ right) = sum $ parens : nestedParens
   where
     parens = length $ filter id $ map ($ e) [leftParens, rightParens]
     nestedParens = map parenCount [left, right]
-
-instance Eq Expression where
-  a == b = value a == value b
 
 instance Prioritizable Expression where
   priority (NumberExpression _) = Atomic
@@ -146,29 +143,23 @@ parensIf :: (Show a) => a -> Bool -> String
 parensIf e False = show e
 parensIf e True = intercalate (show e) ["(", ")"]
 
-data ExpressionMonoid = WithoutExpression | WithExpression Int Expression deriving Eq
+data ExpressionComparer = ExpressionComparer Int Expression deriving Eq
 
-instance Ord ExpressionMonoid where
-  compare WithoutExpression WithoutExpression = EQ
-  compare WithoutExpression _ = GT
-  compare _ WithoutExpression = LT
-  compare (WithExpression target e1) (WithExpression _ e2) = comp e1 e2
+instance Ord ExpressionComparer where
+  compare (ExpressionComparer target e1) (ExpressionComparer _ e2) = comp e1 e2
     where
       criteria = [differenceFrom target, numberCount, parenCount]
       comp = foldMap (compare `on`) criteria
 
-instance Monoid ExpressionMonoid where
-  mempty = WithoutExpression
+scanParallel :: Int -> [ExpressionComparer] -> [ExpressionComparer]
+scanParallel chunkSize xs = case splitAt chunkSize xs of
+  (_, []) -> normalize $ scanIt xs
+  (chunk, rest) -> let mc = scanIt chunk
+    in par mc $ normalize $ mc ++ scanParallel chunkSize rest
+  where
+    normalize = nubBy sameDifference . sort
+    scanIt = scanl1 min
+    sameDifference x y = differenceFromTarget x == differenceFromTarget y
 
-instance Semigroup ExpressionMonoid where  
-  (<>) = min
-
-toMaybe :: ExpressionMonoid -> Maybe Expression
-toMaybe WithoutExpression = Nothing
-toMaybe (WithExpression _ e) = Just e
-
-mconcatParallel :: (Monoid m) => Int -> [m] -> m
-mconcatParallel chunkSize xs = case splitAt chunkSize xs of
-  (_, []) -> mconcat xs
-  (chunk, rest) -> let mc = mconcat chunk
-    in par mc $ mc <> mconcatParallel chunkSize rest
+differenceFromTarget :: ExpressionComparer -> Int
+differenceFromTarget (ExpressionComparer target expr) = differenceFrom target expr

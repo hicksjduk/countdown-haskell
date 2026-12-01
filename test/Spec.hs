@@ -17,7 +17,7 @@ main = do
 testExact :: Int -> [Int] -> Int -> IO ()
 testExact target numbers expectedCount = hspec $ do
   describe (unwords ["Exact match:", show target, show numbers]) $ do
-    let solution = solve target numbers
+    let solution = solveOne target numbers
     checkSolutionFound solution
     let e = fromJust solution
     it "Matches target" $ do
@@ -40,7 +40,7 @@ checkNumbersUsed numbers expression = it "Only uses some or all source numbers" 
 testNotExact :: Int -> [Int] -> Int -> Int -> IO ()
 testNotExact target numbers expectedAnswer expectedCount = hspec $ do
   describe (unwords ["Non-exact match:", show target, show numbers]) $ do
-    let solution = solve target numbers
+    let solution = solveOne target numbers
     checkSolutionFound solution
     let e = fromJust solution
     it (unwords ["Value of answer is", show expectedAnswer]) $ do
@@ -51,7 +51,7 @@ testNotExact target numbers expectedAnswer expectedCount = hspec $ do
 testNoSolution :: Int -> [Int] -> IO ()
 testNoSolution target numbers = hspec $ do
   describe (unwords ["No solution:", show target, show numbers]) $ do
-    let solution = solve target numbers
+    let solution = solveOne target numbers
     it "No solution found" $ do
       solution `shouldSatisfy` isNothing
 
@@ -59,3 +59,8 @@ isSubsetOf :: Eq a => [a] -> [a] -> Bool
 [] `isSubsetOf` _ = True
 (x:xs) `isSubsetOf` ys = length zs /= length ys && xs `isSubsetOf` zs
   where zs = delete x ys
+
+solveOne :: Int -> [Int] -> Maybe Expression
+solveOne target numbers = case solve target numbers of
+  [] -> Nothing
+  xs -> Just $ head xs
